@@ -272,6 +272,25 @@ select{font-size:13px;padding-left:30px}
 #eq i:nth-child(5){animation-delay:-.7s;height:18px;animation-duration:.86s}
 @keyframes pulse{from{transform:scaleY(.18)}to{transform:scaleY(1)}}
 @media(prefers-reduced-motion:reduce){#eq i{animation:none}}
+@media(max-width:700px){
+.room{padding: max(42px,env(safe-area-inset-top)) 0 max(24px,env(safe-area-inset-bottom))}
+button,select,a,summary{touch-action:manipulation}
+.control button,.caps .round,.pad button,.pad button:last-child,.pad [data-tv=louder],.pad [data-tv=quieter],.close{min-height:44px}
+.caps .round{width:44px}
+.pad button{min-width:0}
+.remote .pad{height:44px;width:calc(92% - 104px);gap:4px}
+.pad button,.pad button:last-child,.pad [data-tv=louder],.pad [data-tv=quieter]{flex:1;font-size:13px}
+.pad [data-tv=louder],.pad [data-tv=quieter]{font-size:20px}
+.tools button,.rocker{min-height:34px}
+.settings{gap:8px}.select select{font-size:16px;padding-left:34px}
+dialog{max-height:88dvh;overscroll-behavior:contain}
+dialog input{font-size:16px}
+#actions .action{min-height:48px}
+#volumeBar{font-size:13px}
+.ch4 .indicator{background:#101531b8;padding:4px 6px;border-radius:4px}
+}
+@media(max-width:370px){.select select{padding-left:9px}.settings .select span{display:none}.pad button{font-size:11px}.channels button{font-size:12px}.meter button{width:25px}}
+@media(max-width:700px) and (max-height:820px){.screen{min-height:480px;padding-block:5%}.room{padding-top:32px}.aerial i{height:31px}.remote{margin-top:27px}.hero p{margin-top:9px}.settings{padding-bottom:12px}.task{padding-top:11px}.control{margin-top:8px}}
 </style>
 
 </head>
@@ -2106,7 +2125,7 @@ dlg.addEventListener('close',()=>{$('body').replaceChildren()});
 dlg.addEventListener('click',e=>{if(e.target===dlg){let r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close()}});
 for(const select of [os,client])select.onchange=()=>{step=1;render();tone()};
 render();
-const compact=matchMedia('(max-width: 440px)');
+const compact=matchMedia('(max-width: 520px)');
 function deviceLabel(){os.options[2].text=compact.matches?'iOS':'iPhone / iPad'}
 deviceLabel();
 compact.addEventListener('change',deviceLabel);
@@ -2264,7 +2283,7 @@ const stars=$('stars'),ctx=stars.getContext('2d');
 stars.width=380;stars.height=290;
 const dots=Array.from({length:95},()=>[Math.random()*380,Math.random()*109,Math.random()*6.29]);
 function skyFrame(){
- if(!power||document.hidden)return;
+ if(!power||document.hidden||dlg.open)return;
  let t=lessMotion.matches?0:performance.now()/1000;
  ctx.clearRect(0,0,380,290);
  for(const [x,y,a] of dots){
@@ -2277,7 +2296,20 @@ function skyFrame(){
  if(channel===4)for(let [x,y,a] of dots){ctx.fillStyle='rgba(255,208,112,'+(.4+.37*Math.sin(t+a))+')';ctx.fillRect(Math.floor(x+Math.sin(t+a)*5),Math.floor(153+y+Math.sin(.7*t+a)*8),1,1)}
 }
 document.addEventListener('visibilitychange',music);
-tune(1);skyFrame();setInterval(skyFrame,60);
+tune(1);skyFrame();if(!lessMotion.matches)setInterval(skyFrame,matchMedia('(max-width:700px)').matches?100:60);
 
 ;
+
+// Mobile channel gestures only on free glass, never on a control.
+let swipeStart=null;
+screenBox.addEventListener('touchstart',e=>{
+ swipeStart=e.touches.length===1&&!e.target.closest('button,a,select,input,summary,details,label,canvas#code')?e.touches[0]:null;
+},{passive:true});
+screenBox.addEventListener('touchcancel',()=>swipeStart=null);
+screenBox.addEventListener('touchend',e=>{
+ const p=swipeStart;swipeStart=null;
+ if(!p||e.touches.length||!power||dlg.open||window.getSelection()?.toString())return;
+ const q=e.changedTouches[0],x=q.clientX-p.clientX,y=q.clientY-p.clientY;
+ if(p.clientX>28&&p.clientX<innerWidth-28&&Math.abs(x)>75&&Math.abs(y)<35)tune(channel+(x<0?1:-1));
+},{passive:true});
 </script></body></html>
